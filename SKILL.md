@@ -9,6 +9,28 @@ description: Sistema de gobernanza para proyectos con Obsidian wiki-links y prot
 **Description:** Generates a governance system for any project with Obsidian wiki-links and a KISS workflow protocol.
 **Planes:** se guardan y actualizan **solo** desde `okk actualiza bitacora`, en `docs/planes/<slug>.md`. `okk plan` solo genera el borrador en la conversación y no lo persiste.
 
+---
+
+### Parsing de comandos y normalización
+
+Toda entrada `okk <comando>` se normaliza antes de ejecutar:
+
+1. **Trim y colapsado de espacios:** se eliminan espacios iniciales/finales y se colapsan espacios múltiples.
+2. **Case-insensitive:** los comandos y alias se comparan sin distinguir mayúsculas/minúsculas.
+3. **Signos finales opcionales:** se ignoran signos como `!`, `.`, `?` al final del último tramo (ej. `gogogo!` → `gogogo`).
+4. **Cadenas compuestas:** se aceptan varias órdenes separadas por `+`, `,`, `;`, `->`, `→`, `y`, `y después`, `después` o `luego`. Cada tramo puede repetir `okk` o omitirlo. Los espacios alrededor de `+` son opcionales.
+   - Ejemplos válidos: `okk log + push`, `okk log+push`, `okk actualiza bitacora y después okk push`, `okk bitacora -> push`, `okk status + sync`.
+5. **Alias normalizados:**
+   - `log`, `reg`, `bit`, `bitacora`, `bitácora`, `actualiza bitacora`, `bitacora++` → `actualiza bitacora`
+   - `seguimos`, `go`, `gogogo`, `gogogo!` → `sigamos`
+   - `estado` → `status`
+   - `sincronizar` → `sync`
+   - El resto conserva su nombre: `init`, `chat`, `plan`, `commit`, `push`, `fin`.
+6. **Ayuda integrada:** `okk --help`, `okk -h` o `okk ?` muestran la lista de comandos, alias y ejemplos de cadenas compuestas.
+7. **Validación temprana:** si se escribe un comando desconocido (`okk foo`), responder con sugerencias: `"¿quisiste decir okk plan?"` o `"Comando no reconocido: foo"`.
+8. **Resumen antes de ejecutar:** al activar una cadena, mostrar resumen compacto: `Cadena detectada: 1) actualiza bitacora 2) push`.
+9. **Ejecución ordenada:** se ejecutan en orden. Si una falla o el usuario cancela una confirmación, se detiene la cadena y se reporta el estado; no se ejecutan las siguientes.
+
 ### Cadenas de órdenes y alias
 
 Se aceptan varias órdenes okk en un mismo mensaje, separadas por `+`, `,`, `;`, `->`, `→`, `y`, `y después`, `después` o `luego`; cada tramo puede repetir `okk` o omitirlo. Los espacios alrededor de `+` son opcionales y se ignoran signos finales como `!`. Ejemplos válidos: `okk log + push`, `okk log + commit`, `okk log + commit + gogogo!`, `okk log+push`, `okk actualiza bitacora y después okk push`, `okk bitacora -> push`, `okk status + sync`.
@@ -400,9 +422,23 @@ Los planes son documentos de ejecución detallada. **No reemplazan** a `progress
 
 - Ruta por defecto: `docs/planes/<slug>.md` (fallback: `planes/<slug>.md`).
 - `slug`: título en minúsculas, sin acentos, con `-` en lugar de espacios/símbolos; se puede corregir antes de guardar.
-- Estados válidos: `borrador`, `aprobado`, `en ejecución`, `implementado`, `descartado`.
-- El estado se lee desde front matter (`estado:`) o desde una línea `> **Estado:** ...`; al escribir, usar la línea de blockquote.
+- **Formato con frontmatter YAML:** cada plan debe comenzar con un bloque de metadatos:
+
+```yaml
+---
+estado: borrador|aprobado|en ejecución|implementado|descartado
+fecha: DD/MM/YYYY
+rama: {{RAMA}}
+contexto: [[AGENTS]] · [[Proyecto {{PROJECT_NAME}}]] · [[progress]]
+tags:
+  - plan
+---
+```
+
+- El estado también se lee desde una línea `> **Estado:** ...` si no hay frontmatter; al escribir, usar la línea de blockquote.
 - Al leer, tomar el primer token del estado y normalizarlo (case-insensitive); se permite texto adicional (ej. “Implementado el 14/11/2026”).
+- **Idempotencia:** `okk init` y `okk actualiza bitacora` no deben fallar ni duplicar si la gobernanza ya existe. Si `docs/planes/<slug>.md` ya existe, se actualiza en lugar de crear uno nuevo.
+- **Versionado leve:** el frontmatter incluye el campo `version: 1` para futuras migraciones de formato.
 
 Template estándar:
 
@@ -1249,9 +1285,61 @@ Use format: `DD/MM/YYYY HH:MM` with timezone `America/Santiago`. Plan headers an
 ### Obsidian Features
 
 - **Wiki-links:** `[[file]]` between the governance files
+- **Backlinks automáticos:** al crear o editar una nota, se registra el backlink en las notas relacionadas (ej. `progress.md` enlaza el plan activo y el plan enlaza de vuelta a `progress.md`).
 - **Callouts:** `> [!note]`, `> [!tip]`, `> [!warning]`, `> [!important]`
 - **Tags:** `#fase/0`, `#fase/1`
 - **Graph view:** Generated automatically by wiki-links
+- **Exportación para gráfico:** opcionalmente exportar JSON de nodos/aristas (`docs/planes/graph.json`) para visualizar en Obsidian Canvas o plugins de gráfico.
+
+---
+
+### UX y retroalimentación
+
+#### Mensajes claros en español
+
+Todos los mensajes de la skill se muestran en español con prefijos visuales consistentes:
+
+| Prefijo | Significado | Ejemplo |
+|---------|-------------|---------|
+| `[OK]` | Éxito | `[OK] Plan guardado en docs/planes/bodega.md` |
+| `[!]` | Advertencia | `[!] Plan referenciado sin archivo` |
+| `[✗]` | Error | `[✗] No se encontraron archivos de gobernanza` |
+| `🔍` | Detección | `🔍 Decisiones detectadas en la conversación` |
+| `📝` | Acción pendiente | `📝 Decisión capturada: PostgreSQL como base de datos` |
+| `✅` | Confirmado | `✅ AGENTS.md: * PostgreSQL como base de datos` |
+
+#### Progreso en comandos lentos
+
+Para comandos que tardan (`sync`, `push`, `fin`), mostrar paso a paso qué se está haciendo:
+
+```
+[1/3] Leyendo archivos de gobernanza...
+[2/3] Escaneando estructura de código...
+[3/3] Generando reporte de sincronización...
+```
+
+#### Confirmaciones destructivas
+
+Antes de acciones destructivas o irreversibles, pedir confirmación explícita:
+
+- `okk fin` con tareas incompletas: preguntar antes de cerrar.
+- `okk push` con cambios sin commitear: preguntar si se quiere hacer push a origin.
+- `okk init` en proyecto ya gobernado: advertir y preguntar si se quiere sobresoportar o adaptar.
+
+#### Modo verbose
+
+`--verbose` o `-v` opcional en cualquier comando para mostrar detalles internos de depuración sin ensuciar la salida normal.
+
+#### Resumen compacto antes de ejecutar cadenas
+
+Al activar una cadena `okk A + B + C`, mostrar resumen antes de ejecutar:
+
+```
+Cadena detectada: 1) actualiza bitacora 2) sigamos
+¿Continuar?
+1. Sí, ejecutar
+2. No, cancelar
+```
 
 ### Validation
 
