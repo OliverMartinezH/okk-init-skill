@@ -1,13 +1,14 @@
 ---
 name: okk-init
-description: Sistema de gobernanza para proyectos con Obsidian wiki-links y protocolo KISS. Usar cuando el usuario escriba "okk init", "okk chat", "okk plan", "okk sigamos" (o "seguimos", "go", "gogogo!"), "okk sync", "okk status", "okk commit", "okk push" o "okk fin". También persiste y actualiza planes de implementación en docs/planes/ desde "okk actualiza bitacora" (o "okk log"). Acepta cadenas con "+", por ejemplo "okk log + commit + gogogo!". En "okk chat", el texto que sigue a la orden (o "okk chat primero <idea>") agrega o mueve esa idea como primer requerimiento.
+description: Sistema de gobernanza para proyectos con Obsidian wiki-links y protocolo KISS. Usar cuando el usuario escriba "okk init", "okk chat", "okk plan", "okk sigamos" (o "seguimos", "go", "gogogo!"), "okk sync", "okk status", "okk commit", "okk push", "okk backlog" o "okk fin". También persiste y actualiza planes de implementación en docs/planes/ desde "okk actualiza bitacora" (o "okk log"). Gestiona el backlog de tareas de "algún día" con "okk backlog" y frases como "agrégalo al backlog" o "déjalo para más adelante". Acepta cadenas con "+", por ejemplo "okk log + commit + gogogo!". En "okk chat", el texto que sigue a la orden (o "okk chat primero <idea>") agrega o mueve esa idea como primer requerimiento.
 ---
 
 # Okk_Init — Project Governance Skill
 
-**Triggers:** `okk init`, `okk chat`, `okk plan`, `okk sigamos` (`okk seguimos`, `okk go`, `okk gogogo!`), `okk actualiza bitacora` (`okk log`), `okk sync`, `okk status`, `okk commit`, `okk push`, `okk fin`
+**Triggers:** `okk init`, `okk chat`, `okk plan`, `okk sigamos` (`okk seguimos`, `okk go`, `okk gogogo!`), `okk actualiza bitacora` (`okk log`), `okk sync`, `okk status`, `okk commit`, `okk push`, `okk backlog`, `okk fin`
 **Description:** Generates a governance system for any project with Obsidian wiki-links and a KISS workflow protocol.
 **Planes:** se guardan y actualizan **solo** desde `okk actualiza bitacora`, en `docs/planes/<slug>.md`. `okk plan` solo genera el borrador en la conversación y no lo persiste.
+**Backlog:** las tareas de "algún día" viven **solo** en la sección `## Backlog` de `progress.md` (viñetas `- **B1.**`, nunca `- [ ]`). No entran en `Implementation Checklist`, no se ejecutan con `okk sigamos`, no cuentan en la barra de progreso ni bloquean `okk fin`. Solo pasan a una fase cuando el usuario las pide.
 
 ---
 
@@ -25,8 +26,11 @@ Toda entrada `okk <comando>` se normaliza antes de ejecutar:
    - `seguimos`, `go`, `gogogo`, `gogogo!` → `sigamos`
    - `estado` → `status`
    - `sincronizar` → `sync`
-   - El resto conserva su nombre: `init`, `chat`, `plan`, `commit`, `push`, `fin`.
-6. **Ayuda integrada:** `okk --help`, `okk -h` o `okk ?` muestran la lista de comandos, alias y ejemplos de cadenas compuestas.
+   - `bl` → `backlog`
+   - Subórdenes de `backlog`: `poner`, `añadir` → `agregar` (implícita cuando hay texto libre); `traer`, `promover`, `pasar` → `tomar`; `sacar`, `eliminar`, `borrar` → `quitar`; `postergar`, `aplazar` (desde checklist) → `aplazar`.
+   - El resto conserva su nombre: `init`, `chat`, `plan`, `commit`, `push`, `fin`, `backlog`.
+   - **Texto libre:** en `chat` y en `backlog` con texto, las comas o el "y" internos de la descripción de una tarea no cortan la orden salvo que formen un separador explícito de cadena (`+`, `->`, `→`, o `y okk <comando>`). Para encadenar varios `backlog`, usar `+`: `okk backlog comprar dominio + backlog activar analytics`.
+6. **Ayuda integrada:** `okk --help`, `okk -h` o `okk ?` muestran la lista de comandos, alias y ejemplos de cadenas compuestas (incluyendo `okk backlog`).
 7. **Validación temprana:** si se escribe un comando desconocido (`okk foo`), responder con sugerencias: `"¿quisiste decir okk plan?"` o `"Comando no reconocido: foo"`.
 8. **Resumen antes de ejecutar:** al activar una cadena, mostrar resumen compacto: `Cadena detectada: 1) actualiza bitacora 2) push`.
 9. **Ejecución ordenada:** se ejecutan en orden. Si una falla o el usuario cancela una confirmación, se detiene la cadena y se reporta el estado; no se ejecutan las siguientes.
@@ -35,7 +39,32 @@ Toda entrada `okk <comando>` se normaliza antes de ejecutar:
 
 Se aceptan varias órdenes okk en un mismo mensaje, separadas por `+`, `,`, `;`, `->`, `→`, `y`, `y después`, `después` o `luego`; cada tramo puede repetir `okk` o omitirlo. Los espacios alrededor de `+` son opcionales y se ignoran signos finales como `!`. Ejemplos válidos: `okk log + push`, `okk log + commit`, `okk log + commit + gogogo!`, `okk log+push`, `okk actualiza bitacora y después okk push`, `okk bitacora -> push`, `okk status + sync`.
 
-* **Alias normalizados** (case-insensitive): `log` (recomendado), `reg`, `bit`, `bitacora`, `bitácora`, `actualiza bitacora` y `bitacora++` → `actualiza bitacora`; `seguimos`, `go` y `gogogo`/`gogogo!` → `sigamos`; `estado` → `status`; `sincronizar` → `sync`. El resto de órdenes conserva su nombre (`init`, `chat`, `plan`, `commit`, `push`, `fin`). Se recomienda `okk log + push` o `okk log + commit + gogogo!` por ser cortos y claros; `bitacora++` se acepta pero es más críptico.
+* **Alias normalizados** (case-insensitive): `log` (recomendado), `reg`, `bit`, `bitacora`, `bitácora`, `actualiza bitacora` y `bitacora++` → `actualiza bitacora`; `seguimos`, `go` y `gogogo`/`gogogo!` → `sigamos`; `estado` → `status`; `sincronizar` → `sync`; `bl` → `backlog`. El resto de órdenes conserva su nombre (`init`, `chat`, `plan`, `commit`, `push`, `fin`, `backlog`). Se recomienda `okk log + push` o `okk log + commit + gogogo!` por ser cortos y claros; `bitacora++` se acepta pero es más críptico.
+
+### Salida de `okk --help` (referencia)
+
+```
+Comandos okk (alias entre paréntesis):
+  okk init                       Crea/adapta la gobernanza del proyecto
+  okk chat [idea]                Modo requerimientos ("okk chat primero X" la pone primera)
+  okk plan [alcance|B#]          Genera borrador de plan en conversación (no persiste)
+  okk sigamos (go, seguimos)     Avanza tareas del checklist/plan activo (NUNCA del backlog)
+  okk actualiza bitacora (log)   Clasifica decisiones, guarda planes y actualiza Backlog
+  okk backlog [texto]            Sin texto: lista el backlog. Con texto: agrega al final
+  okk backlog primero <tarea>    Agrega al inicio del backlog
+  okk backlog orden <B#...>      Reordena conservando IDs estables
+  okk backlog tomar <B#>         Mueve del backlog a Implementation Checklist
+  okk backlog aplazar <X.Y>      Mueve una tarea del checklist activo al backlog
+  okk backlog quitar <B#>        Quita del backlog (previa confirmación)
+  okk sync                       Audita código vs gobernanza (ignora backlog como faltante)
+  okk status (estado)            Dashboard: progreso del checklist activo + resumen de backlog
+  okk commit                     Commit local (sin push)
+  okk push                       Commit + push previa confirmación
+  okk fin                        Cierra sesión (el backlog NO cuenta como tarea incompleta)
+
+Cadenas con +: okk log + commit + gogogo!
+  okk backlog comprar dominio + backlog activar analytics
+```
 * Al activar una cadena, mostrar un resumen compacto antes de ejecutar: `Cadena detectada: 1) actualiza bitacora 2) push`.
 * Ejecutar las órdenes en orden. Si una orden falla o el usuario cancela una confirmación, detener la cadena y reportar el estado; no ejecutar las siguientes.
 * Mantener las confirmaciones propias de cada orden (por ejemplo, qué commitear/mensaje en `push`), pero no pedir una confirmación adicional solo por venir encadenada.
@@ -97,7 +126,7 @@ Before asking questions, check if governance files exist in the current director
 
 | Option | Description |
 |--------|-------------|
-| **Adapt** | Keep the existing file(s) intact, add only the missing okk structure (wiki-links header, Git/auto-commit section, Mapa de enrutamiento) and generate the missing files based on the existing rules/context |
+| **Adapt** | Keep the existing file(s) intact, add only the missing okk structure (wiki-links header, Git/auto-commit section, Mapa de enrutamiento, sección `## Backlog` en `progress.md` y regla de Backlog en `AGENTS.md` si faltan) and generate the missing files based on the existing rules/context |
 | **Overwrite** | Replace everything with the skill templates (requires explicit user confirmation; state clearly what will be lost) |
 | **Keep untouched** | Only create the missing governance files (`Proyecto *.md`, `progress.md`, `history.md`) from context/questions; do NOT modify the existing `AGENTS.md` |
 
@@ -106,7 +135,7 @@ Before asking questions, check if governance files exist in the current director
 1. Read the existing `AGENTS.md` (and any other present file) to extract project decisions (name, stack, database, testing, UI, auth)
 2. Show the captured-decisions summary (see "Use context" below) and ask: "Is this correct? Anything missing?"
 3. Generate only the missing files
-4. For the existing `AGENTS.md`: add ONLY what okk needs that is absent — wiki-links header block, Git section (auto-commit), Mapa de enrutamiento section — preserving every existing rule verbatim
+4. For the existing `AGENTS.md` / `progress.md`: add ONLY what okk needs that is absent — wiki-links header block, Git section (auto-commit), Mapa de enrutamiento section, sección `## Backlog` en `progress.md` y viñeta `Backlog` en la sección 8 de `AGENTS.md` — preserving every existing rule verbatim (nunca mover tareas existentes del checklist al Backlog sin pedirlo el usuario)
 5. Go to **Session Protocol**
 
 **Never overwrite an existing file without explicit user approval of that specific action.**
@@ -130,10 +159,10 @@ Before asking questions, check if governance files exist in the current director
    2. No, dejarlos
    ```
    - If yes → remove duplicate lines (keep only the first occurrence of each)
-4. Read `progress.md` → current phase and next step
+4. Read `progress.md` → current phase and next step (desde `## 2. Implementation Checklist`) + conteo informativo de `## Backlog` si existe (si no existe, ofrecer crearla vacía; nunca migrar casillas `- [ ]` al Backlog sin permiso)
 5. Read `AGENTS.md` → rules and decisions + stack técnico
-6. Read `docs/planes/*.md` (si existe) → plan activo, estado y siguiente paso
-7. Show summary of current state (incluye plan activo si hay)
+6. Read `docs/planes/*.md` (si existe) → plan activo, estado y siguiente paso (ignorando planes `diferido` o enlazados solo desde `## Backlog`)
+7. Show summary of current state (incluye plan activo si hay y conteo del backlog como dato aparte)
 8. Ask: "What do you want to do now?"
 9. Go to **Session Protocol**
 
@@ -213,7 +242,7 @@ Generate the following files in the current working directory:
 
 ## Roadmap
 
-1. ...
+*Visión estratégica de largo plazo (hitos generales, una línea cada uno). No duplicar aquí las tareas del backlog: las tareas concretas de "algún día" viven en [[progress#Backlog]].*
 ```
 
 ---
@@ -275,6 +304,7 @@ Generate the following files in the current working directory:
 *Contexto funcional → [[Proyecto {{PROJECT_NAME}}]]; estado → [[progress]]; historial de decisiones → [[history]]. Los archivos de gobernanza solo se actualizan después de la aprobación del usuario.*
 
 * **Planes:** el detalle de implementación vive en `docs/planes/<slug>.md`, se guarda/actualiza con `okk actualiza bitacora` y se enlaza desde [[progress]]. La última decisión explícita manda sobre el plan.*
+* **Backlog:** las tareas que "algún día" se harán viven en `## Backlog` de [[progress]] (viñetas `- **B<n>.**`, nunca `- [ ]`). No se ejecutan con `okk sigamos`, no cuentan en el progreso ni bloquean `okk fin`. Solo pasan a `Implementation Checklist` cuando el usuario las pide (`okk backlog tomar` o pedido explícito).*
 ```
 
 > [!note] `{{MUTATION_RULE}}`
@@ -337,6 +367,15 @@ Generate the following files in the current working directory:
 - [ ] **5.1.** Write unit tests for all layers
 - [ ] **5.2.** Ensure all tests pass
 - [ ] **5.3.** Deploy
+
+---
+
+## Backlog
+
+<!-- okk-next-backlog-id: 1 -->
+> Tareas que algún día se van a hacer, en orden de prioridad (de arriba hacia abajo). No son parte de la fase activa: no se ejecutan con `okk sigamos`, no cuentan en la barra de progreso ni bloquean `okk fin`. Solo pasan a `Implementation Checklist` con `okk backlog tomar` (o pedido explícito del usuario).
+
+*(vacío — formato de ítems: `- **B1.** descripción` con ID estable, opcional `(depende de: B…)` o `(bloqueada por: …)` y `(plan [[slug]])`)*
 
 ---
 
@@ -426,7 +465,7 @@ Los planes son documentos de ejecución detallada. **No reemplazan** a `progress
 
 ```yaml
 ---
-estado: borrador|aprobado|en ejecución|implementado|descartado
+estado: borrador|aprobado|en ejecución|implementado|descartado|diferido
 fecha: DD/MM/YYYY
 rama: {{RAMA}}
 contexto: [[AGENTS]] · [[Proyecto {{PROJECT_NAME}}]] · [[progress]]
@@ -445,7 +484,7 @@ Template estándar:
 ```markdown
 # Plan — {{TITULO}}
 
-> **Estado:** borrador|aprobado|en ejecución|implementado|descartado
+> **Estado:** borrador|aprobado|en ejecución|implementado|descartado|diferido
 > **Fecha:** DD/MM/YYYY
 > **Rama:** {{RAMA}}
 > **Contexto:** [[AGENTS]] · [[Proyecto {{PROJECT_NAME}}]] · [[progress]]
@@ -478,9 +517,11 @@ Template estándar:
 
 ### Selección del plan activo
 
-1. Plan enlazado en el “Next Immediate Step” de `progress.md`.
-2. Plan con estado `aprobado` o `en ejecución`.
-3. El plan modificado más recientemente que no esté `implementado` ni `descartado`.
+1. Plan enlazado en el “Next Immediate Step” de `progress.md` (siempre que no sea un ítem que vive solo en `## Backlog`).
+2. Plan con estado `aprobado` o `en ejecución` que no esté enlazado únicamente desde `## Backlog`.
+3. El plan modificado más recientemente que no esté `implementado`, `descartado` ni `diferido` y no esté enlazado únicamente desde `## Backlog`.
+
+**Exclusión por backlog:** un plan es **de backlog** (y por tanto **nunca** es plan activo) si su estado normalizado es `diferido` **o** si su enlace aparece solo en ítems de `## Backlog` (y no en `Next Immediate Step` ni en tareas del `Implementation Checklist`). Esto se evalúa por vínculo y estado, no solo por el texto completo de `> **Estado:**` (así, `aprobado (en backlog…)` con primer token `aprobado` también queda excluido si solo se enlaza desde `## Backlog`).
 
 Si hay más de un candidato, preguntar cuál continuar.
 
@@ -506,11 +547,118 @@ Si hay más de un candidato, preguntar cuál continuar.
 
 ---
 
+## Backlog (tareas de "algún día")
+
+El **Backlog** guarda tareas que **algún día se van a hacer, pero no ahora**: ideas pospuestas, mejoras futuras, cosas que dependen de un hito o de una compra/decisión externa. No son parte de la fase activa.
+
+### Reglas de oro del Backlog
+
+1. **Una sola fuente de verdad:** el Backlog vive **solo** en `progress.md`, en una sección de nivel 2 llamada exactamente `## Backlog` (sin número, para no alterar la numeración `## 1`–`## 4`). Si no existe al usar un comando de backlog, se crea después de `## 2. Implementation Checklist` (con confirmación al guardar). No duplicar sus ítems en `Implementation Checklist`, en `Next Immediate Step` ni en `Proyecto {{PROJECT_NAME}}.md` (`## Roadmap` guarda solo visión estratégica general y puede enlazar `[[progress#Backlog]]`).
+2. **Formato sin casillas:** cada ítem es una viñeta `- **B<n>.** <descripción>`, **nunca** `- [ ]` ni `- [x]`. Así los conteos de progreso basados en checkboxes no lo mezclan con trabajo activo.
+3. **ID estable, posición = prioridad:**
+   - Cada ítem recibe un ID `B1`, `B2`, … estable. **El número no cambia al reordenar y nunca se reutiliza** al quitar o promover un ítem.
+   - Para saber el próximo ID: mantener en la primera línea interior de `## Backlog` el comentario invisible `<!-- okk-next-backlog-id: N -->` (no se ve en Obsidian), cuyo valor es el próximo `B<n>` a entregar; al asignar un ID se incrementa en 1. Si una sección existente no tiene ese comentario, calcularlo como `1 + mayor B<n>` presente en `## Backlog` (o `1` si está vacía o solo tiene el placeholder) y agregar el comentario al guardar.
+   - **La posición en la lista define el orden/prioridad** (arriba = antes). Reordenar mueve las líneas completas conservando su ID y sin tocar el comentario salvo que se agreguen ítems.
+   - Al escribir el primer ítem real, eliminar el placeholder `*(vacío…)*`.
+4. **Dependencias y bloqueos (opcionales, en la misma línea):**
+   - `(depende de: B1, B3)` — depende de otros ítems del Backlog. Está **bloqueado** mientras alguno de esos IDs siga en el Backlog (aún no promovido y terminado).
+   - `(bloqueada por: compra del dominio)` (o `bloqueado por`) — condición externa en texto libre. Está **bloqueado** hasta que el usuario confirme que la condición se cumplió (entonces se retira esa cláusula previa confirmación de edición). Al promover a checklist una tarea aún bloqueada externamente, advertirlo.
+   - `(plan [[slug]])` — enlace opcional al plan detallado en `docs/planes/<slug>.md`. Esos planes **no** se enlazan en `Next Immediate Step` ni en `Plan en curso`.
+5. **Aislamiento del trabajo activo:**
+   - `okk sigamos` y el *Auto-advance loop* del Session Protocol **solo** avanzan sobre `## 2. Implementation Checklist` y el plan activo (nunca sobre `## Backlog`).
+   - La barra de progreso de `okk status` cuenta **solo** `- [ ]` / `- [x]` dentro de `## 2. Implementation Checklist`.
+   - `okk fin` **no** considera tareas incompletas las que están en `## Backlog`.
+   - `okk sync` **no** marca ítems del Backlog como *"Not built"* (se espera que aún no existan en el código).
+   - Tareas ya existentes en `Implementation Checklist` **no** se migran automáticamente al Backlog: solo si el usuario lo pide (`okk backlog aplazar <X.Y>` o frase equivalente).
+
+### Ciclo de vida (mover = quitar del origen + poner en destino, nunca copiar)
+
+```
+Conversación / okk chat → progress.md ## Backlog → progress.md ## Implementation Checklist → [x] (+ history.md solo al cerrar fase)
+```
+
+Todo ítem que pasa de un lado a otro **desaparece de su sección de origen** en la misma escritura. Así nunca hay duplicados Tipo B ni una tarea simultáneamente "activa" y "algún día".
+
+### Trigger: "okk backlog" (y lenguaje natural de backlog)
+
+Acepta tanto la orden explícita `okk backlog …` (alias `okk bl …`) como **lenguaje natural inequívoco** cuando el usuario menciona el backlog o posponer algo:
+- "agrégalo al backlog", "ponlo en el backlog", "déjalo en el backlog" → agregar.
+- "agregalo al backlog en ese orden" / "en este orden: A, B, C" → agregar **varios ítems respetando exactamente ese orden** (cada uno con su ID correlativo).
+- "déjalo para algún día / para más adelante / cuando tengamos X" → agregar al Backlog (si menciona condición, guardar `(bloqueada por: X)` o `(depende de: …)` según corresponda; marcar supuesto si es ambiguo). **Nunca** agregarlo al `Implementation Checklist`.
+- "pasa X al backlog" → si `X` está en el checklist activo, equivale a `aplazar`; si está en la conversación sin estar en checklist, agregar al Backlog.
+
+**Confirmación de escritura:** antes de modificar `progress.md` (o cualquier archivo), mostrar un resumen compacto (`Archivo: progress.md → sección "…"` + líneas a agregar/quitar/mover) y pedir confirmación (`1. Sí 2. No`), salvo que ya exista confirmación explícita de esa acción concreta en la misma orden del usuario. Al confirmar, escribir de inmediato y responder con `✅` mostrando lo agregado/movido.
+
+#### Operaciones
+
+1. **Listar — `okk backlog` (sin texto):**
+   - Leer `## Backlog` de `progress.md` (si no existe, informar que está vacío y ofrecer crearla).
+   - Mostrar en orden de lista (prioridad), indicando para cada uno su ID, descripción, plan enlazado si tiene, y estado calculado:
+     - `✅ disponible` — sin dependencias pendientes ni bloqueo externo.
+     - `⏸ bloqueada` — indicando causa (`depende de B1`, o texto de `bloqueada por: …`).
+   - Cerrar con: total de ítems, cuántos están disponibles, y sugerencia de comandos (`okk backlog tomar B<n>`, `okk backlog orden …`).
+   - **Solo lectura:** listar no modifica archivos.
+
+2. **Agregar — `okk backlog <tarea>` / `okk backlog agregar <tarea>` / `okk backlog primero <tarea>`:**
+   - `<tarea>`: descripción limpia (sin repetir "al backlog"). Puede incluir `(depende de: …)`, `(bloqueada por: …)` o `[[slug]]` de plan si el usuario los menciona; no inventar dependencias.
+   - Por defecto se inserta **al final** de la lista; con `primero` se inserta **al inicio**.
+   - Asignar ID estable nuevo (`max existente + 1`), aunque se inserte primero en la lista.
+   - Si una descripción equivalente ya existe en `## Backlog` (o ya está como `- [ ]` en `Implementation Checklist`), no duplicar: informar que ya está en la sección correspondiente (y ofrecer moverla al principio si pidió `primero`).
+
+3. **Reordenar — `okk backlog orden B3 B1 B2` (o lenguaje natural: "pon B2 antes que B1", "mueve B3 al último", "en ese orden"):**
+   - Reordenar las líneas según lo pedido; los IDs **no** se reasignan.
+   - Si el usuario pide un orden parcial (`orden B3 B1`), dejar los no mencionados en su posición relativa después de los ordenados explícitamente (salvo que pida explícitamente "solo estos, los demás al final" u otra cosa); explicar en una línea cómo quedó.
+   - Aviso suave (no bloquea): si el nuevo orden deja un ítem **antes** que otro del cual declara `(depende de: …)`, avisar `"Nota: B2 quedó antes que B1, del que depende"`.
+
+4. **Tomar / promover — `okk backlog tomar <B# | texto>` (alias: `traer`, `promover`, `pasar`):**
+   - Resolver `<B# | texto>` por ID exacto (`B2`, case-insensitive) o coincidencia clara de texto. Si hay ambigüedad, preguntar cuál.
+   - Si está `⏸ bloqueada`, avisar el motivo y preguntar si aun así se toma (o cuál condición se cumplió para limpiar el bloqueo).
+   - Determinar **destino** en `## 2. Implementation Checklist`:
+     - Fase indicada por el usuario, o la fase actual (`Current Phase`) si calza; si pertenece claramente a una fase nueva o existente distinta (ej. Fase 4 diferida que se activa), proponer esa fase (creándola con el siguiente número de fase si no existe, o reutilizando una fase pendiente existente que corresponda).
+     - Numeración de tarea: siguiente correlativo libre de esa fase (`**4.3.**`, etc.), formato `- [ ] **X.Y.** <descripción>`.
+     - En la línea promovida se limpian los `(depende de: B…)` internos ya resueltos y el sufijo `(plan [[slug]])` pasa como referencia limpia `— plan [[slug]]` solo si aporta; si aún tiene `(bloqueada por: …)` vigente, conservar la nota de bloqueo junto a la tarea.
+   - **Mover, no copiar:** quitar la línea del `## Backlog` en la misma edición.
+   - Efecto en `progress.md` / planes:
+     - No pisar un `Next Immediate Step` o plan en curso que ya tenga trabajo activo, salvo que el usuario pida trabajar en esto ahora (en cuyo caso actualizar `Next Immediate Step` para apuntar a la tarea recién promovida).
+     - **No** editar archivos de `docs/planes/` desde este comando (la escritura de planes es exclusiva de `okk actualiza bitacora`). Si el plan enlazado tiene estado `diferido` o solo se enlazaba desde el Backlog, indicar: `"Para que este plan pueda elegirse como activo, registra su cambio con okk actualiza bitacora"` (y al quedar enlazado desde el `Implementation Checklist` —no solo desde Backlog— y sin estado `diferido`, la regla de selección ya puede considerarlo; recordar también quitar `diferido` vía `okk actualiza bitacora`).
+   - **¿Empieza a ejecutarla?**
+     - `okk backlog tomar B2` solo mueve y deja lista la tarea; preguntar/informar que ya está en el checklist y si la ejecuta con `okk sigamos`.
+     - Si el usuario lo pide junto con la orden ("toma B2 y hazla", "empieza con B2", "sigue con una tarea no bloqueada del backlog"), moverla al checklist y **comenzar a ejecutarla enseguida** siguiendo el *Auto-advance loop*.
+
+5. **Aplazar desde el checklist — `okk backlog aplazar <X.Y | texto>` (también lenguaje natural "pasa la 4.2 al backlog", "esto déjalo para después"):**
+   - Buscar la tarea `- [ ] **X.Y.**` (o por texto) en `## 2. Implementation Checklist`. Solo tareas **no** completadas (`[ ]`); si ya está `[x]`, informar y no tocarla.
+   - Moverla a `## Backlog` con ID `B` nuevo (conservando su descripción sin el prefijo `**X.Y.**`, más nota opcional de origen `(aplazada desde 4.2)` si ayuda al contexto), y eliminar su línea del `Implementation Checklist`. Si su sub-fase `### Phase …` queda sin tareas, conservar el encabezado de fase salvo que el usuario pida quitarla.
+   - Si esa tarea era la referenciada en `Next Immediate Step`, actualizar `Next Immediate Step` para que apunte a la primera tarea pendiente real del `Implementation Checklist` (o indicar que no quedan tareas activas pendientes y mostrar opciones del Backlog). No borrar `Current Phase` ni tocar `history.md`.
+
+6. **Quitar — `okk backlog quitar <B# | texto>` (alias: `sacar`, `eliminar`, `borrar`):**
+   - Mostrar la línea exacta a eliminar de `## Backlog` y pedir confirmación (acción destructiva sobre una nota).
+   - Al confirmar, eliminar solo esa línea. Los IDs de los demás ítems **no** cambian y el comentario `<!-- okk-next-backlog-id: N -->` **no** retrocede (así el ID eliminado nunca se reutiliza).
+
+#### Ejemplo de `## Backlog` bien formado
+
+```markdown
+## Backlog
+
+<!-- okk-next-backlog-id: 6 -->
+> Tareas que algún día se van a hacer, en orden de prioridad. Fuera del checklist activo.
+
+- **B4.** Recomendación por IAs / GEO (llms.txt, robots.txt IA, JSON-LD consistente) (depende de: B1)
+- **B1.** Dominio `factorialabs.cl` en NIC Chile + migración a Cloudflare Workers (plan [[publicacion-dominio-cloudflare]])
+- **B2.** Mapa de calor en el sitio (depende de: B1)
+- **B3.** Google Analytics 4 (depende de: B1, bloqueada por: cuenta GA4 del usuario)
+- **B5.** Internacionalización a inglés (bloqueada por: validar demanda en inglés)
+```
+
+En el ejemplo anterior (posición = prioridad, IDs estables conservados tras un reorden): `B4` está primero pero ⏸ bloqueada por `B1`; el primer ítem `✅ disponible` (que no depende de nada en backlog ni de condiciones externas) sería `B1`.
+
+---
+
 ## Session Protocol (KISS — Auto-advance)
 
 The session protocol advances automatically through tasks. Only stop to ask the user when:
 - A task is ambiguous (not defined in `AGENTS.md`, `Proyecto {{PROJECT_NAME}}.md`, `progress.md` or the active plan)
-- All tasks in `progress.md` are completed
+- All tasks in `progress.md` (`## 2. Implementation Checklist` and active non-backlog plan) are completed — **o las restantes están bloqueadas**
+- The next candidate would come only from `## Backlog` (**nunca** se entra al Backlog por auto-avance)
 - The user interjects with a message
 
 ### At the START of each session:
@@ -523,9 +671,13 @@ The session protocol advances automatically through tasks. Only stop to ask the 
 > [!tip] Plan activo
 > Si hay plan activo, mostrarlo en el resumen junto con su estado y el siguiente paso incompleto. Si `progress.md` referencia un plan sin archivo, detenerse y pedir `okk actualiza bitacora`.
 
+> [!warning] El Backlog nunca se auto-ejecuta
+> El bucle siguiente recorre **únicamente** `## 2. Implementation Checklist` y el plan activo. Las viñetas `- **B<n>.**` de `## Backlog` **no** son tareas pendientes de la fase.
+> Si se acaban (o están bloqueadas) las tareas del checklist/plan activo: detenerse, informar qué quedó bloqueado y mostrar cuáles ítems del `## Backlog` están `✅ disponibles` (sin bloqueos) para que el usuario elija. Nunca empezar un ítem del Backlog sin pedido explícito del usuario, y cuando lo pida promoverlo primero (moverlo de `## Backlog` a `Implementation Checklist`).
+
 ### Auto-advance loop:
-For each incomplete task in `progress.md` (from current phase onward):
-1. If there is an active plan, read it fully and follow its order/decisions before improvising.
+For each incomplete task in `progress.md` inside `## 2. Implementation Checklist` (from current phase onward; never in `## Backlog`):
+1. If there is an active plan (not `diferido` nor backlog-only), read it fully and follow its order/decisions before improvising.
 2. Generate code for the task.
 3. **Verify it** (typecheck + tests verdes + build/smoke cuando aplique)
 4. **Update governance al avanzar cada sub-fase**:
@@ -588,7 +740,7 @@ For each incomplete task in `progress.md` (from current phase onward):
 > [!warning] Golden rule
 > Files are **only updated AFTER user approval**.
 > Never update files without explicit approval.
-> **Excepción — cierre de fase al verificar:** al completar y verificar una tarea/fase, el `progress.md` y `history.md` se actualizan **automáticamente sin pedir confirmación** (registro de hechos verificados, aprobación implícita). La aprobación explícita es obligatoria solo para: modificar reglas/decisiones de gobernanza (AGENTS.md, Proyecto *.md), cambios de alcance (progress.md), **crear/actualizar planes** y commits. Los planes solo se escriben desde `okk actualiza bitacora`; `okk plan` solo genera el borrador.
+> **Excepción — cierre de fase al verificar:** al completar y verificar una tarea/fase, el `progress.md` y `history.md` se actualizan **automáticamente sin pedir confirmación** (registro de hechos verificados, aprobación implícita). La aprobación explícita es obligatoria solo para: modificar reglas/decisiones de gobernanza (AGENTS.md, Proyecto *.md), cambios de alcance (progress.md, incluyendo promover/aplazar/quitar ítems del Backlog salvo orden directa ya confirmada del usuario), **crear/actualizar planes** y commits. Los planes solo se escriben desde `okk actualiza bitacora`; `okk plan` solo genera el borrador.
 
 ---
 
@@ -600,9 +752,10 @@ Si el usuario escribe "okk chat", entra en **modo requerimientos**:
 2. **No** crear planes, escribir archivos, proponer implementación ni commits. **Excepción única:** si surge una duda que requiere decisión del cliente, agrégala o actualízala en `docs/dudas-cliente.md` (no tocar ningún otro archivo). Cada duda debe incluir pantalla/fecha/estado, duda concreta, comportamiento actual, **ayuda para decidir** (datos reales del sistema, opciones con ejemplos, impacto/ventajas/desventajas y recomendación técnica sugerida) y respuesta del cliente cuando exista; las resueltas no se borran.
 3. Conversar y acumular requerimientos; mostrar en cada respuesta una lista numerada **"Requerimientos en curso"**.
 4. Preguntar solo cuando haya ambigüedad y marcar supuestos.
-5. No salir del modo hasta `okk plan`, `okk fin` u otra orden okk.
-6. Cuando no queden dudas, sugerir: "¿Listo para `okk plan`?".
+5. No salir del modo hasta `okk plan`, `okk fin` u otra orden okk (incluyendo `okk backlog …`, que ejecuta su propio flujo).
+6. Cuando no queden dudas, sugerir: "¿Listo para `okk plan`?" (y si hay candidatas al backlog pendientes de guardar, ofrecer guardarlas en `## Backlog` de `progress.md` con confirmación).
 7. **Primer item:** si el usuario escribe `okk chat <idea>` (por ejemplo `okk chat agregar combo provincia`), agregar `<idea>` de inmediato como **primer item** de "Requerimientos en curso" y mostrar la lista actualizada; si la idea ya estaba en la lista, moverla al primer lugar. Si escribe `okk chat primero <idea>` o pide "mover <idea> al primer item", reordenar la lista colocando esa idea primera.
+8. **Ideas de "algún día" durante el chat:** si el usuario dice que una idea va **al backlog** ("agrégala al backlog", "esto para más adelante", "para algún día", "cuando tengamos X"), **no** la agregues a *"Requerimientos en curso"* (para que `okk plan` no la planifique ni la implemente ahora). Acumúlala aparte en memoria como **"Candidatas al backlog (aún no guardadas)"**, mostrándola en una lista separada debajo de la principal. Respetar la regla 2 (no escribir archivos en `okk chat` salvo `docs/dudas-cliente.md`): solo se escriben en `progress.md` → `## Backlog` cuando el usuario lo pide explícitamente o al confirmar antes de `okk plan` / `okk actualiza bitacora` / `okk fin`, conservando su orden y dependencias (`(depende de: …)`, `(bloqueada por: …)`). Las candidatas guardadas desaparecen de la lista temporal.
 
 > [!note] Dudas del cliente
 > Antes de cerrar cualquier respuesta de `okk chat`, `okk plan` o `okk actualiza bitacora`, revisa si apareció una duda para el cliente que no esté en `docs/dudas-cliente.md`; si corresponde, regístrala ahí con ayuda para decidir y no la pierdas. No dupliques dudas ya registradas: actualiza su estado o respuesta.
@@ -631,10 +784,14 @@ If the user types "okk sigamos":
        - **Sí** → `git pull`; si hay **conflictos** → STOP: "❌ Hay conflictos de merge. Resuélvelos manualmente y vuelve a ejecutar 'okk sigamos'."
        - **No** → continuar (advertencia: trabajarás sobre una base desactualizada)
      - If **behind = 0** → continuar en silencio
-4. Load governance context: read `progress.md`, `AGENTS.md`, `Proyecto {{PROJECT_NAME}}.md` and the active plan (`docs/planes/*.md`).
+4. Load governance context: read `progress.md`, `AGENTS.md`, `Proyecto {{PROJECT_NAME}}.md` and the active plan (`docs/planes/*.md`, según “Selección del plan activo”: nunca `diferido` ni enlazado solo desde `## Backlog`).
 5. Show summary of current state, including the active plan, its status and its next incomplete step.
-6. If `progress.md` references a plan that does not exist in `docs/planes/`, **stop** and ask the user to run `okk actualiza bitacora` before continuing.
-7. Identify the next incomplete task from the active plan; if there is no plan, use `progress.md`.
+6. If `progress.md` references a plan in `Next Immediate Step` that does not exist in `docs/planes/`, **stop** and ask the user to run `okk actualiza bitacora` before continuing (una referencia `(plan [[slug]])` dentro de `## Backlog` que apunte a un archivo inexistente **no** detiene `okk sigamos`: solo se informa como advertencia menor y se sigue con el checklist).
+7. Identify the next incomplete and non-blocked task **from the active plan's current steps or `progress.md` → `## 2. Implementation Checklist`**. **Never** take tasks from `## Backlog` here, ni siquiera si están `✅ disponibles`.
+   - Si no quedan tareas pendientes sin bloqueo en `Implementation Checklist` / plan activo (o todas las restantes dicen estar bloqueadas por cliente/tercero):
+     - No entrar en auto-avance.
+     - Mostrar: tareas bloqueadas restantes (con motivo), y **Backlog disponible** (lista breve de IDs y descripciones marcados `✅ disponible`, indicando cuántos más hay bloqueados en backlog).
+     - Preguntar qué hacer (tomar un `B<n>` concreto, hacer `okk plan`/`okk chat`, o esperar). **Excepción:** si en la propia frase el usuario ya pidió seguir con trabajo no bloqueado (ej. `okk sigamos: sigue con una tarea no bloqueada`), tomar **primero** la primera tarea pendiente no bloqueada del `Implementation Checklist` y, solo si no hay ninguna, tomar el **primer ítem `✅ disponible` del `## Backlog`**, promoviéndolo primero (mover de `## Backlog` a `Implementation Checklist` según la operación `tomar`, informando el movimiento en una línea como parte de la ejecución pedida) y empezar a trabajar en él de inmediato.
 8. **Auto-advance**: Start working on that task immediately (follow the **Auto-advance loop** in Session Protocol)
    - Do NOT ask "What do you want to do now?"
    - Only stop for ambiguity, completion, or user interruption
@@ -646,9 +803,9 @@ If the user types "okk sigamos":
 Si el usuario escribe "okk plan" (con o sin texto):
 
 1. Verificar gobernanza; si no existe, sugerir `okk init`.
-2. Tomar la lista de "Requerimientos en curso" o el alcance indicado (`okk plan: solo Bodega`).
+2. Tomar la lista de "Requerimientos en curso" o el alcance indicado (`okk plan: solo Bodega`). Si el alcance referencia un ítem del Backlog (`okk plan B2`, `okk plan para el ítem del backlog B2`), leer su descripción y plan enlazado (si lo tiene) desde `## Backlog` y generar el borrador para ese alcance, dejando indicado que viene del Backlog `B<n>`. Las "Candidatas al backlog (aún no guardadas)" de `okk chat` **no** entran en el plan salvo que el usuario las incluya explícitamente.
 3. Generar el plan con el template estándar (objetivo, decisiones, cambios por área, orden, verificación, riesgos, DoD y registro de cambios).
-4. Mostrarlo en la conversación y pedir confirmación.
+4. Mostrarlo en la conversación y pedir confirmación (indicando que, si viene del Backlog, al guardarlo no se activará como plan en curso hasta que se tome el ítem del Backlog).
 5. **No persistir**: no escribir en `docs/planes/`, no tocar `progress.md` ni `history.md`. La persistencia es exclusiva de `okk actualiza bitacora`.
 6. Si el agente activo es el Plan de OpenCode, el borrador puede escribirse en `C:\Users\olive\.opencode\plan`; en implementación, se mantiene en la conversación hasta que `okk actualiza bitacora` lo guarde.
 
@@ -667,8 +824,8 @@ If the user types "okk actualiza bitacora" (with or without text):
 ### Step 1: Parse input
 
 **Caso A: `okk actualiza bitacora` (sin texto)**
-- Scan the full conversation history looking for decisions: tech choices, architecture, coding rules, workflow changes, phase/scope changes **and plans** (including a plan that exists only in the conversation).
-- Compare against content already present in governance files (`AGENTS.md`, `Proyecto {{PROJECT_NAME}}.md`, `progress.md`, `docs/planes/*.md`).
+- Scan the full conversation history looking for decisions: tech choices, architecture, coding rules, workflow changes, phase/scope changes, **tareas futuras / aplazadas ("algún día", "para después", "cuando X") para el Backlog** **and plans** (including a plan that exists only in the conversation).
+- Compare against content already present in governance files (`AGENTS.md`, `Proyecto {{PROJECT_NAME}}.md`, `progress.md` —incluido `## Backlog`—, `docs/planes/*.md`).
 - Show only decisions NOT yet registered:
   ```
   🔍 Decisiones detectadas en la conversación (no registradas aún):
@@ -676,10 +833,12 @@ If the user types "okk actualiza bitacora" (with or without text):
   1. "Usaremos PostgreSQL en vez de SQL Server" → AGENTS.md (Stack)
   2. "El agente debe validar inputs antes de procesar" → AGENTS.md (Convenciones de código)
   3. "Agregar fase de deployment" → progress.md (Implementation Checklist)
+  4. "Comprar dominio .cl cuando cerremos la fase 2" → progress.md (## Backlog, NO Implementation Checklist)
   
   ¿Cuáles quieres registrar?
   [Enter = todas, numbers = selectivas, "n" = ninguna]
   ```
+  - Si aparecen varias tareas de Backlog que el usuario ordenó ("en ese orden"), listarlas en ese orden y guardarlas en ese mismo orden en `## Backlog`.
 - If user selects "n" → skip decision registration, but still run **Step 1.5** if a plan was detected.
 - If user selects numbers → filter only those
 - If user presses Enter → all
@@ -723,7 +882,9 @@ Run this step when the conversation contains a plan, a plan is referenced in `pr
    - `progress.md` changes.
 7. After confirmation:
    1. create/update the plan file;
-   2. link it from `progress.md` (“Next Immediate Step” or the relevant checklist item);
+   2. link it from `progress.md` según corresponda:
+      - **Plan para trabajo activo:** en `Next Immediate Step` o en el ítem relevante de `Implementation Checklist`.
+      - **Plan perteneciente a un ítem del Backlog** (o plan que el usuario deja aparcado "para después"): enlázalo **solo** en la línea del ítem dentro de `## Backlog` (`- **B<n>.** … (plan [[slug]])`) —creando el ítem en `## Backlog` si aún no existe— y usa estado `diferido` (salvo que el usuario pida otro estado, pero recordando que un plan enlazado solo desde `## Backlog` igual queda excluido de plan activo). **Nunca** lo pongas en `Next Immediate Step` ni en `Implementation Checklist`;
    3. apply the remaining decisions (Step 2);
    4. do **not** add it to `history.md` until the phase is closed.
 
@@ -751,11 +912,15 @@ Analyze each decision and determine where it belongs — **each decision goes to
 | Plan created/approved | `docs/planes/<slug>.md` | Whole document |
 | Implementation step/detail of a plan | active plan | Corresponding section |
 | Decision that contradicts the plan | active plan + `## 8. Registro de cambios` | Affected section |
-| Phase/scope change | `progress.md` + plan state | Implementation Checklist |
+| Phase/scope change (para ahora / fase activa) | `progress.md` + plan state | Implementation Checklist |
+| Tarea futura / "algún día" / para después / aplazada | `progress.md` | `## Backlog` (formato `- **B<n>.**`, nunca `- [ ]`) |
+| Tarea promovida del backlog a trabajo actual | `progress.md` | Mover de `## Backlog` a `Implementation Checklist` (borrar origen) |
+| Tarea activa aplazada al backlog | `progress.md` | Mover de `Implementation Checklist` a `## Backlog` (borrar origen) |
+| Plan aparcado de un ítem del backlog | `docs/planes/<slug>.md` + enlace | `docs/planes` (estado `diferido`) y enlace `(plan [[slug]])` solo en `## Backlog` |
 | Technical detail (endpoints, env vars, SQL/RLS) | `docs/` | Documento correspondiente |
 
 > [!important] Single file per decision
-> Each decision is stored in exactly ONE file. Tech decisions go to `AGENTS.md`, business rules to `Proyecto {{PROJECT_NAME}}.md`, scope goes to `progress.md`, and plan details to `docs/planes/<slug>.md`. A link from `progress.md` to the plan is a reference, not a duplicate. Never duplicate a decision across multiple files.
+> Each decision is stored in exactly ONE file. Tech decisions go to `AGENTS.md`, business rules to `Proyecto {{PROJECT_NAME}}.md`, scope activo y **Backlog** van a `progress.md` (cada tarea en **una sola** de sus dos listas: `Implementation Checklist` **o** `## Backlog`, nunca en ambas ni duplicada en `Proyecto` → `Roadmap`), and plan details to `docs/planes/<slug>.md`. A link from `progress.md` to the plan is a reference, not a duplicate. Never duplicate a decision across multiple files.
 
 ### Step 3: Check for duplicates and conflicts (Tipo B)
 
@@ -774,7 +939,7 @@ Before showing the summary, verify if each decision line **already exists** in t
 ```
 📝 Plan detectado: [plan title]
 → Guardaré en: docs/planes/[slug].md
-→ Estado: borrador|aprobado|en ejecución|implementado|descartado
+→ Estado: borrador|aprobado|en ejecución|implementado|descartado|diferido
 → Cambios: [resumen]
 → Decisiones reemplazadas: [lista o "ninguna"]
 → progress.md: [enlace/ajuste]
@@ -801,11 +966,12 @@ If all decisions are already registered → inform and end:
    - create/update `docs/planes/<slug>.md` first;
    - preserve the standard template;
    - record replaced decisions in `## 8. Registro de cambios`;
-   - link the plan from `progress.md` (“Next Immediate Step” or checklist).
+   - link the plan from `progress.md` según la regla de Step 1.5 (activo → `Next Immediate Step`/checklist; de Backlog → solo `(plan [[slug]])` en la línea de `## Backlog`, nunca en `Next Immediate Step`).
 2. For each confirmed decision, **edit the target file immediately**:
    - read the file to find the target section;
-   - add the new line as a markdown list item (`* [new decision]`) under the appropriate section header;
-   - if the section doesn't exist, create it following the file's existing format.
+   - if target is `## Backlog` (o mover entre Backlog y Checklist): aplicar exactamente las reglas de `## Backlog` (sección `## Backlog` sin número, comentario `<!-- okk-next-backlog-id: N -->`, viñetas `- **B<n>.**` sin casillas, IDs estables, eliminar placeholder `*(vacío…)*`, mover = borrar de la sección origen en la misma edición, respetar el orden pedido por el usuario);
+   - for other targets, add the new line as a markdown list item (`* [new decision]`) under the appropriate section header;
+   - if the section doesn't exist, create it following the file's existing format (para `## Backlog`, insertarla después de `## 2. Implementation Checklist`).
 3. Do not add the plan to `history.md` until its phase is closed.
 
 Show what was added:
@@ -926,10 +1092,19 @@ If the user types "okk sync":
 
 ### Plan Sync
 
-- Include `docs/planes/*.md` in the audit.
+- Include `docs/planes/*.md` in the audit (los planes con estado `diferido` o de ítems del Backlog se auditan como información futura: sus pasos aún no construidos se reportan en un grupo aparte `🗂️ Backlog / diferido (no construido aún, esperado)`, **no** como desfase pendiente del trabajo actual).
 - If a plan step describes something that does not exist in code → report it as **Not built** (do not delete).
 - If the code related to a plan was removed → report it as **Removed** (do not delete).
 - `okk sync` never creates or updates plan files; it only reports. To persist a plan change, direct the user to `okk actualiza bitacora`.
+
+### Backlog Sync (exclusiones y coherencia)
+
+- **No auditar existencia de código para `## Backlog`:** los ítems de `## Backlog` son *"algún día"*; es normal y correcto que su código NO exista. Nunca los reportes como `Pending - Not built` ni propongas cambiarlos a `Not built`/`Removed` por falta de código.
+- Sí verificar **integridad interna** del Backlog (solo reportar y proponer corrección con confirmación):
+  - Si `progress.md` no tiene sección `## Backlog`: informar que falta (no es error; se crea solo si el usuario la quiere).
+  - Ítems con formato `- [ ]` dentro de `## Backlog` → proponer convertirlos a `- **B<n>.**` con ID estable.
+  - La **misma tarea** aparece en `## Backlog` **y** en `## 2. Implementation Checklist` (duplicado cruzado dentro de `progress.md`) → proponer quitarla de `## Backlog` si ya está activa en checklist (o moverla, según confirme el usuario).
+  - Enlaces `(plan [[slug]])` en `## Backlog` cuyo `docs/planes/<slug>.md` no existe → reportar `⚠️ plan de backlog enlazado sin archivo` (sugerir `okk actualiza bitacora`; no detiene nada).
 
 ### Sync Exclusions
 
@@ -945,7 +1120,7 @@ If the user types "okk sync":
 
 Before scanning code, validate each governance file for duplicate lines (Tipo B):
 
-1. For each `.md` file, compare every markdown list item (`* ...`, `- [ ] ...`, `- [x] ...`) against all others in the same file
+1. For each `.md` file, compare every markdown list item (`* ...`, `- [ ] ...`, `- [x] ...`, `- **B...** ...`) against all others in the same file (en `progress.md`, revisar duplicados también **entre** `## Backlog` y `## 2. Implementation Checklist` con el mismo criterio)
 2. If duplicates found, show:
    ```
    ⚠️ Duplicados encontrados (Tipo B):
@@ -957,7 +1132,7 @@ Before scanning code, validate each governance file for duplicate lines (Tipo B)
    1. Sí, eliminar duplicados
    2. No, continuar sync
    ```
-3. If yes → remove duplicates (keep first occurrence)
+3. If yes → remove duplicates (keep first occurrence). **Excepción — duplicado cruzado entre `## Backlog` y `Implementation Checklist`:** no uses "primera ocurrencia" a ciegas; si la tarea está activa en checklist, quítala del `## Backlog` (y viceversa solo si el usuario confirma que debe posponerse, actualizando `Next Immediate Step` si apuntaba a ella).
 
 ### Sync Flow
 
@@ -986,6 +1161,10 @@ Before scanning code, validate each governance file for duplicate lines (Tipo B)
 ❌ Removed from code (1):
 - AGENTS.md: "LegacyService" → removed
 - docs/planes/bodega-modulo-s2.md: "E2E Bodega por defecto" → reemplazado por opt-in
+
+🗂️ Backlog ("algún día" — no auditado como código faltante) (3):
+- B1. Dominio propio (plan [[dominio]]) — plan OK
+- B2. Mapa de calor — espera B1
 ```
 
 6. Ask: "Do you want to update the MD files?"
@@ -1011,28 +1190,30 @@ If the user types "okk status":
 ```
 📊 {{PROJECT_NAME}} - Estado del Arte
 
-Progreso: ████████░░░░░░░░░░░░ 40% (10/25)
+Progreso (fase activa): ████████░░░░░░░░░░░░ 40% (10/25)
 Fase actual: 2 - Business Logic
 Última sesión: 16/07/2026 - Phase 1 completed
 Próximo paso: 2.1 Create domain entities
 Plan activo: Bodega como módulo instalable — en ejecución
 Siguiente paso del plan: Crear db/install.sql
+Backlog (algún día): 4 ítems (2 disponibles) — siguiente disponible: B2 Mapa de calor
 ```
 
 ### What to show
 
 | Field | Source |
 |-------|--------|
-| Progress bar | `progress.md` (count checked/unchecked) |
+| Progress bar | `progress.md` — **solo** casillas `- [ ]` / `- [x]` dentro de `## 2. Implementation Checklist` (o la sección de checklist que use el proyecto). Excluir siempre `## Backlog` (si el checklist del proyecto se llama distinto o no está numerado `## 2.`, usar la sección de checklist de fases y nunca `## Backlog`) |
 | Current phase | `progress.md` (current phase section) |
 | Last session | `history.md` (most recent entry) |
-| Next step | `progress.md` (first unchecked task) |
-| Active plan | `docs/planes/*.md` (selection rules) |
+| Next step | `progress.md` (first unchecked, non-blocked task in `Implementation Checklist` — **nunca** desde `## Backlog`; si la primera pendiente está bloqueada, indicarlo: `2.3 … (bloqueada: …)`) |
+| Active plan | `docs/planes/*.md` (selection rules: excluye `diferido` y planes enlazados solo desde `## Backlog`; si solo hay planes en backlog, mostrar `Plan activo: ninguno (hay N planes en backlog)`) |
 | Plan status | Plan state line or front matter |
 | Next plan step | First unchecked step in the active plan |
+| Backlog | `progress.md` → `## Backlog`: total de ítems, cuántos están `✅ disponibles` (sin dependencias en backlog pendientes ni bloqueo externo) y primer ítem disponible en orden de lista. Si la sección está vacía: `Backlog: vacío`. Si no existe: no mostrar la línea o `Backlog: sin sección` |
 
 > [!warning] Plan sin archivo
-> Si `progress.md` enlaza un plan que no existe en `docs/planes/`, mostrar `⚠️ plan referenciado sin archivo` y pedir `okk actualiza bitacora`.
+> Si `Next Immediate Step` o un ítem de `Implementation Checklist` enlaza un plan que no existe en `docs/planes/`, mostrar `⚠️ plan referenciado sin archivo` y pedir `okk actualiza bitacora`. Si el enlace faltante está **solo en `## Backlog`**, mostrarlo como nota informativa al final de la línea `Backlog` (`⚠️ B… enlaza plan [[slug]] sin archivo`), sin alarmar sobre el plan activo.
 
 ---
 
@@ -1210,12 +1391,14 @@ If the user types "okk fin":
    - detect unsaved plans and decisions;
    - persist plans in `docs/planes/<slug>.md`;
    - apply “la última decisión manda”;
-   - link the plan from `progress.md`.
+   - link active plans from `progress.md` (`Next Immediate Step` / checklist) and backlog plans only from `## Backlog` (estado `diferido` si está aparcado).
+   - También ofrecer guardar en `## Backlog` las **"Candidatas al backlog (aún no guardadas)"** acumuladas en `okk chat` que aún no se hayan persistido.
    - This is the only step that writes plans; do not write them separately.
-3. If `progress.md` has incomplete tasks:
+3. If `progress.md` has incomplete tasks **in `## 2. Implementation Checklist` (or in the active non-backlog plan)**:
    - report how many remain;
    - do **not** mark them as completed;
    - ask for confirmation before closing anyway.
+   - **Las tareas pendientes en `## Backlog` NUNCA cuentan aquí como incompletas ni requieren confirmación para cerrar.** Quedan guardadas intactas para otra sesión.
 4. If the phase is complete:
    - add the closure entry to `history.md`;
    - the plan state (`implementado`/`descartado`) is updated by the flow in step 2.
@@ -1224,7 +1407,7 @@ If the user types "okk fin":
      - **Sí** → execute the `okk push` flow
      - **No** → end session
    - If `Auto-commit on session end` = **No** → end session without asking for push
-6. Show final summary: plan path and state, progress, history entry, commit/push result and pending tasks.
+6. Show final summary: plan path and state, progress, history entry, commit/push result, pending tasks (de checklist activo) y línea informativa `Backlog guardado (intacto): N ítems` si el backlog no está vacío.
 7. `okk fin` is not triggered by closing the OpenCode window; the user must type the command.
 
 > [!warning] Cierre explícito
@@ -1272,11 +1455,22 @@ AI: ✅ Commit y push realizados
 
 - Default path: `docs/planes/<slug>.md` (fallback `planes/<slug>.md`).
 - Slug: lowercase, no accents, non-alphanumeric characters replaced by `-`, trimmed. Allow correction before saving.
-- Write state as `> **Estado:** borrador|aprobado|en ejecución|implementado|descartado`.
-- Read state from that line or from front matter `estado:`.
+- Write state as `> **Estado:** borrador|aprobado|en ejecución|implementado|descartado|diferido`.
+- Read state from that line or from front matter `estado:` (normalize first token to lowercase; e.g. `diferido (en backlog)` → `diferido`).
+- `diferido` = plan aparcado para un ítem del Backlog: nunca se elige como plan activo. Tampoco se elige un plan enlazado únicamente desde `## Backlog`, aunque su estado sea `aprobado`.
 - Precedence: latest explicit decision > saved plan > draft. Superseded decisions go to `## 8. Registro de cambios`.
-- Plans are written only by `okk actualiza bitacora`; `okk plan` drafts them and never writes. Other triggers read or warn.
+- Plans are written only by `okk actualiza bitacora`; `okk plan` drafts them and never writes. Other triggers read or warn (incluido `okk backlog tomar`, que no edita el `.md` del plan).
 - Do not duplicate plan details in `progress.md`; link the plan instead.
+
+### Backlog Conventions
+
+- Ubicación única: `progress.md`, sección `## Backlog` (sin número, después de `## 2. Implementation Checklist`).
+- Comentario contador en la primera línea interior: `<!-- okk-next-backlog-id: N -->`.
+- Formato de ítem: `- **B<n>.** <descripción>` (nunca `- [ ]`), con `(depende de: B…)`, `(bloqueada por: …)` y/o `(plan [[slug]])` opcionales.
+- ID estable e irreutilizable; orden de la lista = prioridad. Mover entre Backlog y Checklist siempre elimina la línea de origen.
+- Nunca entra en auto-avance (`okk sigamos` / Session Protocol), barra de progreso (`okk status`), tareas incompletas de `okk fin` ni auditoría de código faltante de `okk sync`.
+- Comandos: `okk backlog` (ver), `okk backlog <tarea>` (agregar al final), `okk backlog primero <tarea>`, `okk backlog orden …`, `okk backlog tomar <B#>` (a checklist; ejecuta de inmediato solo si el usuario también lo pide), `okk backlog aplazar <X.Y>` (de checklist a backlog), `okk backlog quitar <B#>`. Alias `okk bl`.
+- Frases naturales ("agrégalo al backlog en ese orden", "déjalo para algún día", "sigue con una tarea no bloqueada") se interpretan según las reglas de `## Backlog` sin saltarse confirmaciones de escritura de alcance cuando corresponda.
 
 ### Date Format
 
@@ -1349,3 +1543,4 @@ Before confirming creation:
 3. Confirm Obsidian can read the files (UTF-8 format)
 4. For plans: verify the target is `docs/planes/<slug>.md`, the state is valid, the plan is linked from `progress.md`, and no decision is duplicated between plan and `progress.md`
 5. For plan conflicts: verify the superseded decision is preserved in `## 8. Registro de cambios` and that the latest decision won
+6. For Backlog: verify que cada ítem vive en **una sola** lista de `progress.md` (`## Backlog` con `- **B<n>.**` **o** `Implementation Checklist` con `- [ ]`), que nunca hay `- [ ]` en `## Backlog`, que el comentario `okk-next-backlog-id` solo crece, y que ningún ítem de `## Backlog` ni plan `diferido`/de-backlog quedó como `Next Immediate Step`, plan activo o parte de la barra de progreso
