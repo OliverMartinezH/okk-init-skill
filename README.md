@@ -71,3 +71,9 @@ okk backlog comprar dominio + backlog activar analytics
 - `progress.md` — `Implementation Checklist` (trabajo actual), `## Backlog` ("algún día") y `Next Immediate Step`
 - `history.md` — solo cierres de fase completos
 - `docs/planes/<slug>.md` — planes detallados con frontmatter
+
+## Estructura del skill
+
+- `SKILL.md`: triggers, normalización, reglas globales y qué leer por comando
+- `references/`: detalle de cada comando, se lee solo cuando se usa
+- `assets/agents/`: agentes de OpenCode (copiar a `.opencode/agents/`)
